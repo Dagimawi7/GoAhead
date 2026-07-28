@@ -51,7 +51,7 @@ export default function AppTabs() {
       <NativeTabs.Trigger name="create">
         <NativeTabs.Trigger.Label>Create</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
-          src={require('@/assets/images/tabIcons/create.png')}
+          src={require('@/assets/images/tabIcons/create.png')} 
           renderingMode="template"
         />
       </NativeTabs.Trigger>

@@ -1,98 +1,171 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+// Home screen 
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+import { StyleSheet, View, Text } from 'react-native';  // component to style 
+import { SafeAreaView } from 'react-native-safe-area-context'; // compent to push content below status bar and notch
 
 export default function HomeScreen() {
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;GoAhead
-          </ThemedText>
-        </ThemedView>
+    // SafeAreaView pushes content below the phone's status bar/notch
+    <SafeAreaView style={styles.container}>
 
-        <ThemedText type="code" style={styles.code}>
-          we will make you arrive faster to your destaintion 
-        </ThemedText>
+      {/* ── App Header ── */}
+      <View style={styles.header}>
+        <Text style={styles.appName}>GoAhead ⚡️</Text>
+        <Text style={styles.subtitle}>Your AI Commute Assistant</Text>
+      </View>
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
+      {/* ── Next Trip Card ── */}
+      {/* shows the commute for today */}
+      <View style={styles.card}>
 
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+        <Text style={styles.cardLabel}>NEXT TRIP</Text>
+
+        {/* where is the user going? */}
+        <Text style={styles.destination}>📍 Cambridge → Boston</Text>
+
+        {/* Divider line */}
+        <View style={styles.divider} />
+
+        {/* The two key data points: arrive by when, and leave at when */}
+        <View style={styles.timeRow}>
+          <View style={styles.timeBlock}>
+            <Text style={styles.timeLabel}>Arrive by</Text>
+            <Text style={styles.timeValue}>8:30 AM</Text>
+          </View>
+
+          <View style={styles.timeBlock}>
+            <Text style={styles.timeLabel}>Leave at</Text>
+            {/* This is the core value GoAhead provides! */}
+            <Text style={[styles.timeValue, styles.leaveTime]}>7:40 AM</Text>
+          </View>
+        </View>
+
+        {/* ── Stats Row: travel time, traffic, confidence ── */}
+        <View style={styles.statsRow}>
+          <View style={styles.stat}>
+            <Text style={styles.statValue}>50 min</Text>
+            <Text style={styles.statLabel}>Travel Time</Text>
+          </View>
+          <View style={styles.stat}>
+            <Text style={styles.statValue}>🟡</Text>
+            <Text style={styles.statLabel}>Moderate Traffic</Text>
+          </View>
+          <View style={styles.stat}>
+            <Text style={styles.statValue}>91%</Text>
+            <Text style={styles.statLabel}>Confidence</Text>
+          </View>
+        </View>
+
+      </View>
+
+      {/* ── Alert Banner ── */}
+      {/* This will eventually come from real-time traffic feeds */}
+      <View style={styles.alertBanner}>
+        <Text style={styles.alertText}>
+          ⚠️ Accident reported on I-93 S. Alternative route available.
+        </Text>
+      </View>
+
+    </SafeAreaView>
   );
 }
 
+// StyleSheet.create organizes all CSS-like styling for React Native
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    justifyContent: 'center',
+    flex: 1,                    // takes up full screen height
+    backgroundColor: '#0f172a', // dark navy background
+    padding: 20,
+  },
+  header: {
+    marginBottom: 24,
+    marginTop: 8,
+  },
+  appName: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: '#ffffff',
+  },
+  subtitle: {
+    fontSize: 14,
+    color: '#94a3b8',           // muted gray
+    marginTop: 4,
+  },
+  card: {
+    backgroundColor: '#1e293b', // dark card background
+    borderRadius: 20,
+    padding: 24,
+    marginBottom: 16,
+  },
+  cardLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#38bdf8',           // electric blue for the label
+    letterSpacing: 1.5,
+    marginBottom: 12,
+  },
+  destination: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: '#ffffff',
+    marginBottom: 16,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: '#334155',
+    marginBottom: 16,
+  },
+  timeRow: {
+    flexDirection: 'row',       // side by side
+    justifyContent: 'space-around',
+    marginBottom: 20,
+  },
+  timeBlock: {
+    alignItems: 'center',
+  },
+  timeLabel: {
+    fontSize: 13,
+    color: '#94a3b8',
+    marginBottom: 6,
+  },
+  timeValue: {
+    fontSize: 26,
+    fontWeight: 'bold',
+    color: '#ffffff',
+  },
+  leaveTime: {
+    color: '#4ade80',           // green to highlight the key action: when to LEAVE
+  },
+  statsRow: {
     flexDirection: 'row',
+    justifyContent: 'space-around',
+    borderTopWidth: 1,
+    borderTopColor: '#334155',
+    paddingTop: 16,
   },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
+  stat: {
     alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
   },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+  statValue: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#ffffff',
+    marginBottom: 4,
   },
-  title: {
-    textAlign: 'center',
+  statLabel: {
+    fontSize: 11,
+    color: '#64748b',
   },
-  code: {
-    textTransform: 'uppercase',
+  alertBanner: {
+    backgroundColor: '#451a03', // dark amber warning color
+    borderRadius: 12,
+    padding: 14,
+    borderLeftWidth: 4,
+    borderLeftColor: '#f59e0b', // amber left border for visual emphasis
   },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  alertText: {
+    fontSize: 13,
+    color: '#fcd34d',
+    lineHeight: 20,
   },
 });
