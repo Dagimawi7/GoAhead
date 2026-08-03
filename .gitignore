@@ -44,3 +44,6 @@ env/
 *.njsproj
 *.sln
 *.sw?
+
+# Backend env
+/backend/.env

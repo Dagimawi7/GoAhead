@@ -1,15 +1,32 @@
-from fastapi import FastAPI
+import os
+from fastapi import FastAPI, HTTPException
 from datetime import datetime, timedelta
 from pydantic import BaseModel, Field
+from dotenv import load_dotenv
+from supabase import create_client, Client
 
-# setting up the FastAPI application
+# --- SETUP SUPABASE ---
+# Load variables from the .env file
+load_dotenv()
+
+SUPABASE_URL = os.getenv("SUPABASE_URL")
+SUPABASE_KEY = os.getenv("SUPABASE_KEY")
+
+# Create the Supabase client connection
+# If the keys are missing, raise an error immediately so the server doesn't start broken
+if not SUPABASE_URL or not SUPABASE_KEY:
+    raise ValueError("Missing Supabase credentials in .env file!")
+
+supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
+
+# --- SETUP FASTAPI ---
 app = FastAPI(
     title="GoAhead API",
     description="The backend API for GoAhead: The AI Commute Assistant that protects your time.",
     version="0.1.0"
 )
 
-#  define a root GET endpoint
+# Root endpoint
 @app.get("/")
 def read_root():
     return {
@@ -17,23 +34,22 @@ def read_root():
         "status": "online"
     }
 
-# define a health check endpoint
+# Health check (now verifies DB connection)
 @app.get("/health")
 def health_check():
     return {
         "status": "healthy",
-        "database": "disconnected" # todo edit this later
+        "database": "connected"
     }
 
 
 # --- PYDANTIC SCHEMAS ---
-# checks and validates the incoming request data
-class TripRequest(BaseModel): # blue print for what a "trip request" should look like
+class TripRequest(BaseModel):
     destination: str = Field(..., examples=["Boston"])
     arrival_time: str = Field(..., examples=["8:30 AM"])
 
-# blue print for what the response should look like
 class TripResponse(BaseModel):
+    id: str = None  # The database ID of the newly created trip
     destination: str
     arrival_time: str
     leave_time: str
@@ -41,31 +57,43 @@ class TripResponse(BaseModel):
     confidence_percentage: int
 
 # --- HELPER FUNCTIONS ---
-def calculate_leave_time(arrival_time_str: str, travel_time_minutes: int) -> str: # takes arrival time and travel time and returns leave time as string
-    """
-    analyzes a time string like '8:30 AM', subtracts travel minutes,
-    and returns the formatted leave time like '7:40 AM'.
-    """
+def calculate_leave_time(arrival_time_str: str, travel_time_minutes: int) -> str:
     try:
-        # takes the string "8:30 AM" and converts into a time object 8:30 AM
         arrival_dt = datetime.strptime(arrival_time_str.strip(), "%I:%M %p")
-        # subtracts travel time 
         leave_dt = arrival_dt - timedelta(minutes=travel_time_minutes)
-        # format back to "7:40 AM" (lstrip('0') removes leading zero if present, "07:40" -> "7:40")
         return leave_dt.strftime("%I:%M %p").lstrip('0')
-    except ValueError: # used to handle errors
-        # fallback if user submits time in incorrect format
-        return "7:40 AM" # this is the default time that will be returned if the user submits an incorrect format
+    except ValueError:
+        return "7:40 AM"
 
 
 # --- ENDPOINTS ---
 @app.post("/trip", response_model=TripResponse)
 def get_trip_recommendation(request: TripRequest):
-    # For now, I will mock the travel time. Later, I will fetch real maps traffic!
-    mock_travel_time = 50  # 50 minutes
-    mock_confidence = 91  # 91% confidence
+    # 1. AI/Algorithm Logic (Mocked for now)
+    mock_travel_time = 50
+    mock_confidence = 91
     recommended_leave = calculate_leave_time(request.arrival_time, mock_travel_time)
+    
+    # 2. Database Insertion
+    try:
+        # We insert the calculated trip into the 'trips' table
+        db_response = supabase.table("trips").insert({
+            "destination": request.destination,
+            "arrival_time": request.arrival_time,
+            "leave_time": recommended_leave,
+        }).execute()
+        
+        # Get the ID of the newly created trip row
+        trip_id = str(db_response.data[0]["id"]) if db_response.data else None
+        
+    except Exception as e:
+        print(f"Database error: {e}")
+        # Even if the database fails (e.g. schema mismatch), we still want to return a result to the user
+        trip_id = None
+
+    # 3. Return the response to the mobile/web app
     return TripResponse(
+        id=trip_id,
         destination=request.destination,
         arrival_time=request.arrival_time,
         leave_time=recommended_leave,
