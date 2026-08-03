@@ -1,9 +1,11 @@
 import os
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from datetime import datetime, timedelta
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 from supabase import create_client, Client
+
 
 # --- SETUP SUPABASE ---
 # Load variables from the .env file
@@ -24,6 +26,14 @@ app = FastAPI(
     title="GoAhead API",
     description="The backend API for GoAhead: The AI Commute Assistant that protects your time.",
     version="0.1.0"
+)
+# Allow the frontend applications (web and mobile) to talk to the backend
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # For production, I'd lock this down to our actual domain
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 # Root endpoint
@@ -100,3 +110,13 @@ def get_trip_recommendation(request: TripRequest):
         expected_travel_time_minutes=mock_travel_time,
         confidence_percentage=mock_confidence
     )
+
+@app.get("/trips")
+def get_recent_trips():
+    try:
+        # Fetch the 5 most recent trips from Supabase, ordered by newest first
+        db_response = supabase.table("trips").select("*").order("created_at", desc=True).limit(5).execute()
+        return {"trips": db_response.data}
+    except Exception as e:
+        print(f"Database error: {e}")
+        return {"trips": [], "error": "Could not fetch trips from database"}
