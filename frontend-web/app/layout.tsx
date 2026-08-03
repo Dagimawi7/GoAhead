@@ -43,26 +43,26 @@ export default function RootLayout({
 
 
             <div className="text-2xl font-bold text-sky-400 tracking-tight">
-
+              GoAhead ⚡️
             </div>
 
 
             <div className="flex gap-6 text-sm font-medium text-slate-300">
 
 
-              // Link to dashboard page.
+              {/* Link to dashboard page. */}
               <a href="#" className="hover:text-white transition-colors">
                 Dashboard
               </a>
 
 
-              // Link to history page.
+              {/* Link to history page. */}
               <a href="#" className="hover:text-white transition-colors">
                 History
               </a>
 
 
-              // Link to settings page.
+              {/* Link to settings page. */}
               <a href="#" className="hover:text-white transition-colors">
                 Settings
               </a>
